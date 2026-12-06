@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg">#F3EFE3</color>
+    <color name="card">#FFFDF6</color>
+    <color name="ink">#1D2A24</color>
+    <color name="mute">#6A756E</color>
+    <color name="accent">#2F8F5B</color>
+    <color name="track">#E6E1CF</color>
+    <color name="warn">#B4441F</color>
+</resources>
