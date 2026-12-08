@@ -47,8 +47,9 @@ class PollService : Service() {
 
     private fun summary(): String {
         val r = Store.reading(this) ?: return "No data"
-        val p = r.powerW?.let { " · ${abs(it).roundToInt()} W" } ?: ""
-        return "${r.soc.roundToInt()}% · ${r.state}$p"
+        val v = r.volts?.let { " · %.1f V".format(it) } ?: ""
+        val e = r.eta(Store.capacity(this), Store.minSoc(this), Store.maxSoc(this))?.let { " · $it" } ?: ""
+        return "${r.soc.roundToInt()}%$v$e"
     }
 
     private fun note(text: String): Notification {

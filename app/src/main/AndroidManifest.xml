@@ -21,11 +21,18 @@
             </intent-filter>
         </activity>
 
-        <receiver android:name=".BatteryWidget" android:exported="true" android:label="Felicity Battery">
+        <receiver android:name=".BatteryWidget" android:exported="true" android:label="Felicity Battery 2x2">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+        </receiver>
+
+        <receiver android:name=".BatteryStripWidget" android:exported="true" android:label="Felicity Battery wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_strip_info" />
         </receiver>
 
         <service android:name=".PollService" android:exported="false" android:foregroundServiceType="specialUse">

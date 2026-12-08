@@ -14,6 +14,6 @@ object Poller {
         } catch (e: Exception) {
             Store.save(app, null, e.javaClass.simpleName + ": " + (e.message ?: ""))
         }
-        BatteryWidget.updateAll(app)
+        Widgets.updateAll(app)
     }
 }

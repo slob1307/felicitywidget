@@ -57,14 +57,21 @@ object Logger {
             320 -> "Full"; 960 -> "Standby"; 9152 -> "Charging"; 5056 -> "Discharging"
             else -> "State $estate"
         }
+        val cellArr = merged.optJSONArray("BatcelList")?.optJSONArray(0)
+        val cells = ArrayList<Double>()
+        if (cellArr != null) for (i in 0 until cellArr.length()) {
+            val v = cellArr.optDouble(i)
+            if (v > 0) cells.add(v / 1000.0)
+        }
         return Reading(
             soc = socRaw / 100.0,
             volts = merged.num("Batt", 0, 0)?.div(1000.0),
             amps = merged.num("Batt", 1, 0)?.div(10.0),
             tempC = (merged.num("BTemp", 0, 0) ?: merged.num("Temp", 0, 0))?.div(10.0),
             state = state,
-            cellMax = merged.num("BMaxMin", 0, 0)?.div(1000.0),
-            cellMin = merged.num("BMaxMin", 0, 1)?.div(1000.0),
+            cellMax = if (cells.isNotEmpty()) cells.max() else merged.num("BMaxMin", 0, 0)?.div(1000.0),
+            cellMin = if (cells.isNotEmpty()) cells.min() else merged.num("BMaxMin", 0, 1)?.div(1000.0),
+            cells = cells,
             fault = merged.optInt("Bfault", 0) > 0,
             warn = merged.optInt("Bwarn", 0) > 0,
             at = System.currentTimeMillis()

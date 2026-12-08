@@ -59,7 +59,7 @@ class MainActivity : Activity() {
         root.addView(text(20f, ink, true).also { it.text = "Felicity battery" })
         socView = text(60f, ink, true); root.addView(socView)
         stateView = text(18f, ink, true); root.addView(stateView)
-        detailView = text(15f, mute); detailView.setPadding(0, dp(12), 0, 0); root.addView(detailView)
+        detailView = text(15f, mute); detailView.typeface = Typeface.MONOSPACE; detailView.setPadding(0, dp(12), 0, 0); root.addView(detailView)
         statusView = text(14f, warn, true); statusView.setPadding(0, dp(8), 0, 0); root.addView(statusView)
 
         val label = text(14f, mute); label.text = "Logger address"; label.setPadding(0, dp(28), 0, 0)
@@ -71,10 +71,40 @@ class MainActivity : Activity() {
         hostField.setSingleLine()
         root.addView(hostField)
 
+        val capLabel = text(14f, mute); capLabel.text = "Battery size (kWh)"; capLabel.setPadding(0, dp(12), 0, 0)
+        root.addView(capLabel)
+        val capField = EditText(this)
+        capField.setText(Store.capacity(this).toString())
+        capField.setTextColor(ink)
+        capField.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        capField.setSingleLine()
+        root.addView(capField)
+
+        val loLabel = text(14f, mute); loLabel.text = "Discharging stops at (%)"; loLabel.setPadding(0, dp(12), 0, 0)
+        root.addView(loLabel)
+        val loField = EditText(this)
+        loField.setText(Store.minSoc(this).toString())
+        loField.setTextColor(ink)
+        loField.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        loField.setSingleLine()
+        root.addView(loField)
+        val hiLabel = text(14f, mute); hiLabel.text = "Charging stops at (%)"; hiLabel.setPadding(0, dp(12), 0, 0)
+        root.addView(hiLabel)
+        val hiField = EditText(this)
+        hiField.setText(Store.maxSoc(this).toString())
+        hiField.setTextColor(ink)
+        hiField.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        hiField.setSingleLine()
+        root.addView(hiField)
+
         val save = Button(this)
-        save.text = "Save address"
+        save.text = "Save"
         save.setOnClickListener {
             Store.setHost(this@MainActivity, hostField.text.toString())
+            val lo = loField.text.toString().toDoubleOrNull()
+            val hi = hiField.text.toString().toDoubleOrNull()
+            if (lo != null && hi != null && lo >= 0 && hi <= 100 && lo < hi) Store.setLimits(this@MainActivity, lo, hi)
+            capField.text.toString().toDoubleOrNull()?.let { if (it > 0) Store.setCapacity(this@MainActivity, it) }
             Thread { Poller.pollOnce(applicationContext); ui.post { render() } }.start()
         }
         root.addView(save)
@@ -136,13 +166,14 @@ class MainActivity : Activity() {
             socView.text = "${r.soc.roundToInt()}%"
             stateView.text = r.state
             detailView.text = buildString {
-                r.powerW?.let { append("Power: ${it.roundToInt()} W (positive = charging)\n") }
-                r.amps?.let { append("Current: %.1f A\n".format(it)) }
+                r.eta(Store.capacity(this@MainActivity), Store.minSoc(this@MainActivity), Store.maxSoc(this@MainActivity))?.let { append(it + "\n") }
                 r.volts?.let { append("Voltage: %.2f V\n".format(it)) }
-                r.tempC?.let { append("Temperature: %.1f °C\n".format(it)) }
-                if (r.cellMax != null && r.cellMin != null)
-                    append("Cell spread: ${((r.cellMax - r.cellMin) * 1000).roundToInt()} mV\n")
-                if (r.fault) append("Battery fault reported\n") else if (r.warn) append("Battery warning reported\n")
+                r.spreadMv?.let { append("Cell spread: $it mV\n") }
+                if (r.cells.isNotEmpty()) {
+                    append("\nCells (V)\n")
+                    r.cells.chunked(4).forEach { row -> append(row.joinToString("  ") { "%.3f".format(it) } + "\n") }
+                }
+                if (r.fault) append("\nBattery fault reported") else if (r.warn) append("\nBattery warning reported")
             }.trim()
         }
         statusView.text = if (err.isEmpty()) "" else "Can't reach the logger. $err"
